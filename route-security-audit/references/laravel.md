@@ -63,6 +63,19 @@ Laravel application (both Laravel 10 `app/Http/Kernel.php` +
     tenant/ownership filters or soft-deleted record exposure (`withTrashed()`).
 - **`Gate::before()`:** Super-admin callbacks must return `null` (not `false`)
   for non-admins, and must check a strictly server-controlled role/flag.
+- **`FormRequest` input shadowing (`$this->param` vs `$this->route('param')`):**
+  In `FormRequest::authorize()` or `rules()`, magic property access like
+  `$this->user` reads **query/body input first** before falling back to route
+  parameters. An attacker can send `?user=<own_id>` to pass `authorize()` while
+  the controller acts on the route-bound `{user}`. Require `$this->route('...')`.
+- **Target-role boundaries & `withTrashed()->restore()` reactivation:**
+  - Verify customer/user management routes enforce the *target* user's role (so
+    roles like `manage customers` cannot modify or delete staff/admin accounts)
+    and constrain submitted `role` / `syncRoles(...)` values to roles the actor
+    is permitted to grant.
+  - Check invite/registration flows using `withTrashed()` + `restore()`: ensure
+    customer flows cannot reactivate soft-deleted staff/admin identities with
+    their prior privileged roles intact.
 - **Mass assignment:** `$guarded = []` or `$request->all()` / `$request->input()`
   passed into `create()` / `update()` / `fill()` instead of `$request->validated()`
   or `$request->safe()->only(...)`.
@@ -93,7 +106,12 @@ Laravel application (both Laravel 10 `app/Http/Kernel.php` +
 - **Signed routes (`signed` middleware):** Check whether `URL::signedRoute` /
   `temporarySignedRoute` is used with expiry, whether `relative` signature
   validation ignores host/scheme, and whether single-use actions (invites,
-  password/email confirmations) invalidate the link after first use.
+  password/email confirmations, contract decisions) invalidate the link or
+  transition state atomically after first use. Crucially, verify **parameter
+  binding**: every target resource ID acted upon (especially on `POST` signed
+  routes) must come from the signed URL parameters—never from unsigned request
+  body fields—and paired parameters (e.g. `{prospect}` + `{contract}`) must be
+  verified to match each other.
 - **Destructive `GET` routes:** Any `GET` route that deletes, modifies, or
   triggers side effects bypasses `PreventRequestForgery` *and* still sends
   cookies on cross-site top-level navigations under `SameSite=Lax`.
@@ -113,6 +131,11 @@ Laravel application (both Laravel 10 `app/Http/Kernel.php` +
 - **Debug & admin packages:** Check `APP_DEBUG`, and authorization gates for
   `Telescope`, `Horizon`, `Nova`, `Pulse`, `LogViewer`, `Ignition`, or custom
   `/debug` / `/health` / `/artisan` routes.
+- **Broadcast channels (`routes/channels.php` & `ShouldBroadcast`):** Verify
+  `Broadcast::channel(...)` callbacks check tenant/resource ownership, and
+  inspect `ShouldBroadcast` / `ShouldBroadcastNow` events to ensure private
+  models or PII are never emitted on a public `Channel` instead of a
+  `PrivateChannel` / `PresenceChannel`.
 - **Eloquent serialization:** Returning raw models (`return $user;` or
   `Model::all()`) instead of `JsonResource` / `API Resource` can leak fields
   not listed in `$hidden`, or loaded relations (`$with`, `->load(...)`).

@@ -61,7 +61,8 @@ Identify the HTTP attack surface before launching hunters:
    `.security-audit/context.md`). If present, read it first for intended
    trust boundaries and explicit exclusions.
 2. **Locate the route & middleware surface:**
-   - Route definitions (e.g. `routes/**`, router files, OpenAPI/gateway configs).
+   - Route definitions (e.g. `routes/**`, router files, OpenAPI/gateway configs,
+     and realtime/broadcast channel authorization such as `routes/channels.php`).
    - Middleware stack & HTTP kernel/bootstrap (global, route-group, and route
      middleware, proxy/CORS/CSRF config).
    - Request handlers, controllers, form/schema validators, and authorization
@@ -119,7 +120,9 @@ Before hunting bugs inside handlers, map **every route group and its controls**
 ## Step 3: Focused Route & Middleware Hunt
 
 Launch parallel read-only `research` subagents (one per slice from Step 1;
-typically 3–5 agents total). Give each subagent:
+typically 3–5 agents total). If the repository has more than ~30 routes, always
+spawn at least 3 slice subagents rather than auditing all handlers in a single
+agent context, which degrades recall. Give each subagent:
 - Its assigned files/route groups and the relevant outliers from Step 2.
 - [references/http-auth-classes.md](references/http-auth-classes.md) (and
   [references/laravel.md](references/laravel.md) when applicable).
