@@ -28,9 +28,6 @@ Copy (or symlink) any skill directory into your coding agent's skills folder:
 |-----------------|------------------|
 | Codex | `~/.codex/skills/` |
 | Shared agents dir | `~/.agents/skills/` |
-| Claude Code | `~/.claude/skills/` |
-| OpenCode | `~/.config/opencode/skills/` |
-| Antigravity (`agy`) | `~/.gemini/config/skills/` |
 
 Example (Codex):
 
